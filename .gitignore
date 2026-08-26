@@ -1,0 +1,55 @@
+# Raw vendor package and large media
+vendor/
+raw/
+STM32平衡车_V2/
+*.mp4
+*.avi
+*.mov
+*.zip
+*.rar
+*.7z
+*.exe
+
+# Build outputs
+build/
+Build/
+Debug/
+Release/
+Objects/
+Listings/
+*.o
+*.obj
+*.elf
+*.axf
+*.hex
+*.bin
+*.map
+*.d
+
+# Python / ML
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+runs/
+checkpoints/
+datasets/
+*.pt
+*.pth
+*.onnx
+
+# Logs and local settings
+*.log
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+
+# Keil per-user/generated files
+*.uvguix.*
+*.uvoptx
+*.dep

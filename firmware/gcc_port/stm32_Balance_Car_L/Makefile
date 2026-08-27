@@ -1,0 +1,83 @@
+PROJECT := stm32_Balance_Car_L
+BUILD_DIR ?= build
+TOOLCHAIN ?= /opt/gcc-arm-none-eabi-9-2020-q2-update/bin/arm-none-eabi-
+
+CC      := $(TOOLCHAIN)gcc
+OBJCOPY := $(TOOLCHAIN)objcopy
+SIZE    := $(TOOLCHAIN)size
+NM      := $(TOOLCHAIN)nm
+
+CPUFLAGS := -mcpu=cortex-m3 -mthumb -mfloat-abi=soft
+DEFINES  := -DSTM32F10X_HD -DUSE_STDPERIPH_DRIVER
+INCLUDES := $(addprefix -I,$(sort $(dir $(shell find APP BSP CMSIS FWLib USER -name '*.h'))))
+
+C_SOURCES := \
+  USER/main.c USER/stm32f10x_it.c \
+  CMSIS/system_stm32f10x.c CMSIS/core_cm3.c \
+  FWLib/src/misc.c FWLib/src/stm32f10x_adc.c FWLib/src/stm32f10x_crc.c \
+  FWLib/src/stm32f10x_dac.c FWLib/src/stm32f10x_dma.c FWLib/src/stm32f10x_exti.c \
+  FWLib/src/stm32f10x_flash.c FWLib/src/stm32f10x_gpio.c FWLib/src/stm32f10x_i2c.c \
+  FWLib/src/stm32f10x_pwr.c FWLib/src/stm32f10x_rcc.c FWLib/src/stm32f10x_sdio.c \
+  FWLib/src/stm32f10x_spi.c FWLib/src/stm32f10x_tim.c FWLib/src/stm32f10x_usart.c \
+  BSP/bsp.c BSP/Delay/delay.c BSP/Enconder/encoder.c BSP/IIC_Software/IOI2C.c \
+  BSP/Motor/motor.c BSP/MPU6050/mpu6050.c BSP/Usart1/usart.c \
+  BSP/INT_Sever/intsever.c BSP/Battery/bsp_battery.c BSP/OLED/bsp_oled_i2c.c \
+  BSP/OLED/bsp_oled.c BSP/OLED/oled_fonts.c BSP/Beep/bsp_beep.c BSP/LED/bsp_LED.c \
+  BSP/Timer/bsp_timer.c BSP/Key/bsp_key.c BSP/Ultrasonic/bsp_ultrasonic.c \
+  BSP/IRtracking/bsp_irtracking.c BSP/ElE_Track/bsp_ele_track.c BSP/CCD/bsp_ccd.c \
+  BSP/Bluetooth/bsp_bluetooth.c BSP/Usart1/bsp_usart2.c BSP/Lidar/bsp_lidar.c \
+  BSP/PS2/bsp_ps2.c APP/app_control.c APP/app_motor.c APP/PID/pid_control.c \
+  BSP/Bluetooth/app_bluetooth.c BSP/PS2/app_ps2.c APP/mode/app_mode.c \
+  APP/OLED_Show/oled_show.c APP/app_tracking.c APP/app_ccd_tracking.c \
+  APP/app_ele_tracking.c BSP/MPU6050/DMP/inv_mpu.c \
+  BSP/MPU6050/DMP/inv_mpu_dmp_motion_driver.c APP/filter/filter.c APP/KF/KF.c \
+  APP/K210/app_k210.c APP/K210/app_k210_ai.c APP/K210/app_line.c APP/K210/app_follow.c \
+  APP/Lidar/app_lidar.c APP/Lidar/app_lidar_car.c
+
+ASM_SOURCES := startup/startup_stm32f103rctx.s
+OBJECTS := $(addprefix $(BUILD_DIR)/,$(C_SOURCES:.c=.o) $(ASM_SOURCES:.s=.o))
+DEPS := $(OBJECTS:.o=.d)
+
+CFLAGS := $(CPUFLAGS) $(DEFINES) $(INCLUDES) -std=gnu11 -O1 -g3 \
+  -ffunction-sections -fdata-sections -fno-common -Wall -Wextra \
+  -Wno-unused-parameter -MMD -MP
+ASFLAGS := $(CPUFLAGS) -x assembler-with-cpp -MMD -MP
+LDFLAGS := $(CPUFLAGS) -Tlinker/STM32F103RCTX_FLASH.ld \
+  -Wl,-Map=$(BUILD_DIR)/$(PROJECT).map,--cref,--gc-sections \
+  --specs=nano.specs --specs=nosys.specs -Wl,--start-group -lc -lm -Wl,--end-group
+
+.PHONY: all clean size verify
+
+all: $(BUILD_DIR)/$(PROJECT).elf $(BUILD_DIR)/$(PROJECT).hex $(BUILD_DIR)/$(PROJECT).bin size verify
+
+$(BUILD_DIR)/$(PROJECT).elf: $(OBJECTS) linker/STM32F103RCTX_FLASH.ld
+	$(CC) $(OBJECTS) $(LDFLAGS) -o $@
+
+$(BUILD_DIR)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/%.o: %.s
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.elf
+	$(OBJCOPY) -O ihex $< $@
+
+$(BUILD_DIR)/%.bin: $(BUILD_DIR)/%.elf
+	$(OBJCOPY) -O binary $< $@
+
+size: $(BUILD_DIR)/$(PROJECT).elf
+	$(SIZE) $<
+
+verify: $(BUILD_DIR)/$(PROJECT).elf
+	@$(NM) $< | grep -Eq '^08000000[[:space:]].*[[:space:]]g_pfnVectors$$'
+	@$(NM) $< | grep -Eq '[[:space:]][TWtw][[:space:]]Reset_Handler$$'
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]EXTI15_10_IRQHandler$$'
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]TIM6_IRQHandler$$'
+	@echo 'vector and required interrupt symbols: OK'
+
+clean:
+	$(RM) -r $(BUILD_DIR)
+
+-include $(DEPS)

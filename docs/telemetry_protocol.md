@@ -9,7 +9,8 @@
 ## 实时性设计
 
 - DWT `CYCCNT` 以 72 MHz 记录相邻控制中断入口间隔和原控制中断执行时间。
-- 每 10 个控制周期生成一帧；目标控制频率为 200 Hz，因此遥测约为 20 Hz。
+- USART1 版每 10 个控制周期生成一帧，约为 20 Hz。
+- UART5 蓝牙版每 20 个控制周期生成一帧，约为 10 Hz，以适应蓝牙模块固定的 9600 baud。
 - 控制中断只生成固定长度帧并发布完整缓冲槽，不等待串口。
 - USART1 TXE 中断逐字节发送，优先级低于 MPU6050 控制中断。
 - 环形缓冲区含 4 个槽；来不及发送时丢弃新帧并累计 `dropped_frames`，不阻塞控制。
@@ -47,7 +48,7 @@ execution_us = execution_cycles / 72
 frequency_hz = 72,000,000 / period_cycles
 ```
 
-DWT 在首次控制中断入口启用，首帧则在第 10 次中断后发出，因此帧内已是有效的相邻中断周期。启用 DWT 的第 1 次中断本身不会上报。
+DWT 在首次控制中断入口启用，首帧则在该传输的首个抽样点（USART1 为第 10 次、UART5 为第 20 次中断）后发出，因此帧内已是有效的相邻中断周期。启用 DWT 的第 1 次中断本身不会上报。
 
 ## 主机解析
 
@@ -57,6 +58,14 @@ DWT 在首次控制中断入口启用，首帧则在第 10 次中断后发出，
 python3 tools/decode_telemetry.py capture.bin > capture.csv
 python3 tools/decode_telemetry.py /dev/ttyUSB0 > capture.csv
 ```
+
+默认构建仍使用已验证的 USART1/CH341 路径。蓝牙 UART5 版使用独立构建目录，不覆盖默认产物：
+
+```sh
+make bluetooth-telemetry
+```
+
+产物位于 `build/telemetry_uart5/`。两种传输共用相同的 50 字节帧和 CRC；蓝牙版只改变发送外设与抽样率，不改变 200 Hz 控制周期。采集遥测时不应同时使用原厂蓝牙命令或自动上报，否则文本响应可能插入二进制帧。
 
 板载 CH341 的 DTR/RTS 同时控制 STM32 Bootloader 进入/退出时序。首次实机采集必须在车轮悬空、主电源关闭时进行，并确认打开串口不会把 MCU 留在复位或 Bootloader 状态，然后才进行电机测试。
 

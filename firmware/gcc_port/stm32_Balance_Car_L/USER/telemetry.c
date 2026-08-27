@@ -10,10 +10,23 @@
 
 #define TELEMETRY_FRAME_SIZE       50U
 #define TELEMETRY_FRAME_COUNT      4U
+
+#ifdef TELEMETRY_USE_UART5
+#define TELEMETRY_USART            UART5
+#define TELEMETRY_IRQn             UART5_IRQn
+#define TELEMETRY_IRQHandler       UART5_IRQHandler
+#define TELEMETRY_Original_IRQHandler Telemetry_Original_UART5_IRQHandler
+#define TELEMETRY_DECIMATION       20U
+#else
+#define TELEMETRY_USART            USART1
+#define TELEMETRY_IRQn             USART1_IRQn
+#define TELEMETRY_IRQHandler       USART1_IRQHandler
+#define TELEMETRY_Original_IRQHandler Telemetry_Original_USART1_IRQHandler
 #define TELEMETRY_DECIMATION       10U
+#endif
 
 extern void Telemetry_Original_EXTI15_10_IRQHandler(void);
-extern void Telemetry_Original_USART1_IRQHandler(void);
+extern void TELEMETRY_Original_IRQHandler(void);
 
 static uint8_t frames[TELEMETRY_FRAME_COUNT][TELEMETRY_FRAME_SIZE];
 static volatile uint8_t write_index;
@@ -72,7 +85,7 @@ static void Telemetry_Init(void)
     DWT_CYCLE_COUNT_REGISTER = 0;
     DWT_CONTROL_REGISTER |= DWT_CYCLE_COUNT_ENABLE;
 
-    nvic.NVIC_IRQChannel = USART1_IRQn;
+    nvic.NVIC_IRQChannel = TELEMETRY_IRQn;
     nvic.NVIC_IRQChannelPreemptionPriority = 3;
     nvic.NVIC_IRQChannelSubPriority = 1;
     nvic.NVIC_IRQChannelCmd = ENABLE;
@@ -115,7 +128,7 @@ static void Queue_Frame(uint32_t period_cycles, uint32_t execution_cycles)
     Put_U16(&frame[48], crc);
 
     write_index = next_index;
-    USART_ITConfig(USART1, USART_IT_TXE, ENABLE);
+    USART_ITConfig(TELEMETRY_USART, USART_IT_TXE, ENABLE);
 }
 
 void EXTI15_10_IRQHandler(void)
@@ -143,17 +156,17 @@ void EXTI15_10_IRQHandler(void)
     }
 }
 
-void USART1_IRQHandler(void)
+void TELEMETRY_IRQHandler(void)
 {
-    if (USART_GetITStatus(USART1, USART_IT_TXE) != RESET)
+    if (USART_GetITStatus(TELEMETRY_USART, USART_IT_TXE) != RESET)
     {
         if (read_index == write_index)
         {
-            USART_ITConfig(USART1, USART_IT_TXE, DISABLE);
+            USART_ITConfig(TELEMETRY_USART, USART_IT_TXE, DISABLE);
         }
         else
         {
-            USART_SendData(USART1, frames[read_index][transmit_offset++]);
+            USART_SendData(TELEMETRY_USART, frames[read_index][transmit_offset++]);
             if (transmit_offset == TELEMETRY_FRAME_SIZE)
             {
                 transmit_offset = 0;
@@ -162,8 +175,8 @@ void USART1_IRQHandler(void)
         }
     }
 
-    if (USART_GetITStatus(USART1, USART_IT_RXNE) != RESET)
+    if (USART_GetITStatus(TELEMETRY_USART, USART_IT_RXNE) != RESET)
     {
-        Telemetry_Original_USART1_IRQHandler();
+        TELEMETRY_Original_IRQHandler();
     }
 }

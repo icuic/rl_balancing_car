@@ -2,9 +2,9 @@
 
 ## 当前状态
 
-已经找到并检查包含出厂 Large Program 固件系列的厂商压缩包。用户确认，已知能在实车上稳定平衡的出厂固件是 `stm32_Balance_Car_L.hex`（`_L` 表示 Large 版本）。该固件属于标准外设库 Keil 工程。目前尚未通过读取实车芯片内容对这一结论进行独立验证。
+已经找到并检查包含出厂 Large Program 固件系列的厂商压缩包。用户确认，已知能在实车上稳定平衡的出厂固件是 `stm32_Balance_Car_L.hex`（`_L` 表示 Large 版本）。该固件属于标准外设库 Keil 工程。2026-08-27 通过板载 CH341 和 STM32 ROM 串口 Bootloader 完成实机 Flash 回读，完整 256 KiB 回读内容与该 HEX 填充后的映像逐字节完全一致。
 
-本文将已测事实与尚待验证的判断分开记录。调查期间没有烧录固件，也没有运行电机。
+本文将已测事实与尚待验证的判断分开记录。调查期间没有烧录或擦除固件，也没有运行电机。
 
 ## 源压缩包
 
@@ -38,6 +38,41 @@
 - 启动文件对应 STM32F103 高密度产品
 - HAL 工程的 `.ioc` 文件将系统时钟配置为 72 MHz
 
+## 实机 Flash 回读验证
+
+2026-08-27 使用板载 CH341 USB 串口和 `stm32flash 0.5` 进行了只读验证。车轮保持悬空，控制板稳定供电。进入和退出 Bootloader 由板载 DTR/RTS 电路自动控制；没有使用任何写入、擦除、启用或解除保护的选项。
+
+识别结果：
+
+- STM32 ROM Bootloader 版本：`0x22`
+- Device ID：`0x0414`（STM32F10xxx High-density）
+- Flash-size 寄存器 `0x1FFFF7E0`：`0x0100`，即 256 KiB
+- RAM：64 KiB
+
+完整 Flash 回读范围为 `0x08000000` 起的 262,144 字节，备份保存在 Git 忽略目录：
+
+```text
+raw/device_readback/stm32f103rct6_factory_readback_2026-08-27.bin
+```
+
+回读文件 SHA-256：
+
+```text
+295292d479a7acb6b5a38cb03f8458dc98ba91d615bb751b04f346ab6c3e517a
+```
+
+只读回读命令：
+
+```sh
+stm32flash -b 115200 \
+  -i 'rts,-dtr,dtr:-rts,-dtr,dtr' \
+  -r raw/device_readback/stm32f103rct6_factory_readback_2026-08-27.bin \
+  -S 0x08000000:262144 \
+  /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
+```
+
+使用 `arm-none-eabi-objcopy` 将厂商 HEX 的空白区域以 `0xFF` 填充至完整 256 KiB 后，所得映像的 SHA-256 同样为 `295292d479a7acb6b5a38cb03f8458dc98ba91d615bb751b04f346ab6c3e517a`。`cmp` 逐字节比较结果为 `IDENTICAL`。由此确认，仓库中保存的 `stm32_Balance_Car_L.hex` 就是实车当前运行的已知良好出厂固件。
+
 ## 工程和预编译固件
 
 压缩包包含同一个 Large Program 产品系列的三种工程实现：
@@ -60,7 +95,7 @@
    - 固件：`3.HAL(stm32ide)/stm32_Balance_Car_HAL/Debug/stm32_Balance_Car_HAL.hex`
    - 固件 SHA-256：`bd4525b34d0a2bcfb3717327e8e86fe247e19ff364ab8cb339ed8641081a546e`
 
-三个固件的哈希不同。用户确认第一项 `stm32_Balance_Car_L.hex` 是实车使用的出厂固件，因此，与它对应的标准外设库 Keil 工程是应当原样保存的源码基线。后续可以在芯片未启用读保护且用户明确授权时，对 Flash 进行非破坏性回读，从而独立验证二进制是否一致；但这不是保存厂商源码快照的前置条件。
+三个固件的哈希不同。用户确认第一项 `stm32_Balance_Car_L.hex` 是实车使用的出厂固件，实机完整 Flash 回读也已独立验证二进制完全一致。因此，与它对应的标准外设库 Keil 工程就是应当原样保存的源码基线。
 
 ## 出厂控制链路（标准外设库版本）
 
@@ -119,9 +154,9 @@ TIM6 单独配置为 10 ms，用于延时计数、LED、电池检测、超声波
 
 修改控制器增益或行为之前，必须理解并保留这些常量和保护逻辑。
 
-## 后续工作
+## 当前进度与后续工作
 
-1. 将与 `stm32_Balance_Car_L.hex` 对应的标准外设库 Keil 工程保存到 `firmware/yahboom_original/`。
-2. 在独立的厂商基线导入分支中原样导入并提交。
-3. 如果用户另行授权，在未来进行任何烧录之前非破坏性回读 Flash，并与基线 HEX 比较。
-4. 在开始 Linux/GCC 移植之前，先复现原始工程的构建结果。
+- 已完成：将与 `stm32_Balance_Car_L.hex` 对应的标准外设库 Keil 工程原样保存到 `firmware/yahboom_original/`。
+- 已完成：在独立的厂商基线导入分支中提交最小源码快照。
+- 已完成：回读实车完整 Flash，并确认与仓库基线固件逐字节一致。
+- 下一步：在开始 Linux/GCC 移植之前，先复现原始 Keil 工程的构建结果。

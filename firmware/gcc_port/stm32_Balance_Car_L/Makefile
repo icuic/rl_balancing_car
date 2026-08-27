@@ -26,7 +26,7 @@ DEFINES  := -DSTM32F10X_HD -DUSE_STDPERIPH_DRIVER
 INCLUDES := $(addprefix -I,$(sort $(dir $(shell find APP BSP CMSIS FWLib USER -name '*.h'))))
 
 C_SOURCES := \
-  USER/main.c USER/stm32f10x_it.c \
+  USER/main.c USER/stm32f10x_it.c USER/telemetry.c \
   CMSIS/system_stm32f10x.c CMSIS/core_cm3.c \
   FWLib/src/misc.c FWLib/src/stm32f10x_adc.c FWLib/src/stm32f10x_crc.c \
   FWLib/src/stm32f10x_dac.c FWLib/src/stm32f10x_dma.c FWLib/src/stm32f10x_exti.c \
@@ -97,6 +97,16 @@ direct-tim8-diagnostic:
 $(BUILD_DIR)/$(PROJECT).elf: $(OBJECTS) linker/STM32F103RCTX_FLASH.ld
 	$(CC) $(OBJECTS) $(LDFLAGS) -o $@
 
+ifeq ($(FIRMWARE_MODE),normal)
+$(BUILD_DIR)/APP/app_control.o: APP/app_control.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -DEXTI15_10_IRQHandler=Telemetry_Original_EXTI15_10_IRQHandler -c $< -o $@
+
+$(BUILD_DIR)/BSP/Usart1/usart.o: BSP/Usart1/usart.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -DUSART1_IRQHandler=Telemetry_Original_USART1_IRQHandler -c $< -o $@
+endif
+
 $(BUILD_DIR)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -133,6 +143,8 @@ else ifeq ($(FIRMWARE_MODE),direct-tim8-diagnostic)
 else
 	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]EXTI15_10_IRQHandler$$'
 	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]TIM6_IRQHandler$$'
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]Telemetry_Original_EXTI15_10_IRQHandler$$'
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]Telemetry_Original_USART1_IRQHandler$$'
 	@echo 'vector and required interrupt symbols: OK'
 endif
 

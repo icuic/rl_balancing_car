@@ -30,3 +30,15 @@
 首版 DWT 测时、固定长度帧、CRC、USART1 异步发送和主机解码链路已经实机验证。控制周期确认为 200 Hz，后续解释或移植 PID 参数时应继续以 5 ms 为基准。
 
 蓝牙模块使用独立的 UART5。在车辆落地动态采集前，宜先增加可选的 UART5 遥测输出，避免 USB 线缆对平衡运动造成机械干扰。
+
+## UART5/BLE 补充验证
+
+- 蓝牙遥测提交：`bf9bb32 feat(firmware): add Bluetooth telemetry transport`
+- HEX SHA-256：`6bc0ca3527c6b296b2bf860fdb8027654dcc4d3af6f88c168f199a110aaa7184`
+- BLE 设备：`YahBoom_BL`，地址 `4B:B4:1C:05:20:FB`
+- GATT：FFE0 服务、FFE1 通知特征
+- UART5 为原厂固定的 9600 baud；遥测抽样率降为 10 Hz。
+- 50 字节帧由 BLE 分成 20、20、10 字节通知，重组后 CRC 通过。
+- 首帧序号为 0，周期为 359,935 cycles（约 4.9991 ms / 200.04 Hz），原控制 ISR 为 252,569 cycles（约 3.508 ms）。
+- 帧序号连续增长到 300 以上，`dropped_frames` 保持为 0。
+- 用户确认 OLED、蜂鸣器和两轮正常，测试后已关闭主电源。

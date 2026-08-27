@@ -67,6 +67,14 @@ make bluetooth-telemetry
 
 产物位于 `build/telemetry_uart5/`。两种传输共用相同的 50 字节帧和 CRC；蓝牙版只改变发送外设与抽样率，不改变 200 Hz 控制周期。采集遥测时不应同时使用原厂蓝牙命令或自动上报，否则文本响应可能插入二进制帧。
 
+Yahboom 蓝牙模块广播名为 `YahBoom_BL`，使用 FFE0 服务和 FFE1 通知特征。BLE 默认会把每帧分成 20、20、10 字节的三条通知；主机工具会按同步字和 CRC 自动重组：
+
+```sh
+python3 tools/capture_ble_telemetry.py 4B:B4:1C:05:20:FB > capture.csv
+```
+
+该工具使用 Ubuntu/BlueZ 的 D-Bus 接口，需要 `dbus-python` 和 PyGObject。设备地址是当前实车上的蓝牙模块地址。
+
 板载 CH341 的 DTR/RTS 同时控制 STM32 Bootloader 进入/退出时序。首次实机采集必须在车轮悬空、主电源关闭时进行，并确认打开串口不会把 MCU 留在复位或 Bootloader 状态，然后才进行电机测试。
 
 ## 首版限制

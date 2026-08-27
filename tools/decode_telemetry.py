@@ -26,33 +26,43 @@ def crc16_ccitt(data: bytes) -> int:
     return crc
 
 
+class FrameDecoder:
+    def __init__(self):
+        self.buffer = bytearray()
+
+    def feed(self, chunk):
+        self.buffer.extend(chunk)
+        decoded = []
+        while len(self.buffer) >= FRAME_SIZE:
+            offset = self.buffer.find(SYNC)
+            if offset < 0:
+                del self.buffer[:-1]
+                break
+            if offset:
+                del self.buffer[:offset]
+            if len(self.buffer) < FRAME_SIZE:
+                break
+            candidate = bytes(self.buffer[:FRAME_SIZE])
+            if candidate[2] != 1 or candidate[3] != FRAME_SIZE:
+                del self.buffer[0]
+                continue
+            expected = struct.unpack_from("<H", candidate, 48)[0]
+            if crc16_ccitt(candidate[2:48]) != expected:
+                del self.buffer[0]
+                continue
+            del self.buffer[:FRAME_SIZE]
+            values = struct.unpack(FRAME_FORMAT, candidate)
+            decoded.append(values[3:17])
+        return decoded
+
+
 def frames(stream):
-    buffer = bytearray()
+    decoder = FrameDecoder()
     while True:
         chunk = stream.read(256)
         if not chunk:
             return
-        buffer.extend(chunk)
-        while len(buffer) >= FRAME_SIZE:
-            offset = buffer.find(SYNC)
-            if offset < 0:
-                del buffer[:-1]
-                break
-            if offset:
-                del buffer[:offset]
-            if len(buffer) < FRAME_SIZE:
-                break
-            candidate = bytes(buffer[:FRAME_SIZE])
-            if candidate[2] != 1 or candidate[3] != FRAME_SIZE:
-                del buffer[0]
-                continue
-            expected = struct.unpack_from("<H", candidate, 48)[0]
-            if crc16_ccitt(candidate[2:48]) != expected:
-                del buffer[0]
-                continue
-            del buffer[:FRAME_SIZE]
-            values = struct.unpack(FRAME_FORMAT, candidate)
-            yield values[3:17]
+        yield from decoder.feed(chunk)
 
 
 def open_input(path: str, baud: int):

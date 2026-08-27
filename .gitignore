@@ -25,6 +25,7 @@ Listings/
 *.bin
 *.map
 *.d
+!firmware/yahboom_original/stm32_Balance_Car_L/OBJ/stm32_Balance_Car_L.hex
 
 # Python / ML
 __pycache__/

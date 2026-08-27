@@ -29,6 +29,14 @@ make -j4
 make TOOLCHAIN=/path/to/bin/arm-none-eabi-
 ```
 
+独立的电机通道诊断映像使用：
+
+```bash
+make motor-diagnostic -j4
+```
+
+它不包含姿态控制环，具体安全约束和按键顺序见 `docs/motor_diagnostic_firmware.md`。
+
 生成物位于被 Git 忽略的 `build/`。`make` 还会检查向量表起始地址、复位入口、MPU6050 数据就绪中断和 TIM6 中断符号。
 
 ## 已验证结果

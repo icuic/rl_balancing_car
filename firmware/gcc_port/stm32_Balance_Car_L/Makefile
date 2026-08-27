@@ -6,6 +6,9 @@ BUILD_DIR ?= build/motor_diagnostic
 else ifeq ($(FIRMWARE_MODE),software-pwm-diagnostic)
 PROJECT := software_pwm_diagnostic
 BUILD_DIR ?= build/software_pwm_diagnostic
+else ifeq ($(FIRMWARE_MODE),direct-tim8-diagnostic)
+PROJECT := direct_tim8_diagnostic
+BUILD_DIR ?= build/direct_tim8_diagnostic
 else
 PROJECT := stm32_Balance_Car_L
 BUILD_DIR ?= build
@@ -58,6 +61,12 @@ C_SOURCES := \
   FWLib/src/misc.c FWLib/src/stm32f10x_gpio.c FWLib/src/stm32f10x_rcc.c \
   BSP/Delay/delay.c BSP/Key/bsp_key.c BSP/OLED/bsp_oled_i2c.c \
   BSP/OLED/bsp_oled.c BSP/OLED/oled_fonts.c
+else ifeq ($(FIRMWARE_MODE),direct-tim8-diagnostic)
+C_SOURCES := \
+  USER/direct_tim8_diagnostic.c CMSIS/system_stm32f10x.c CMSIS/core_cm3.c \
+  FWLib/src/misc.c FWLib/src/stm32f10x_gpio.c FWLib/src/stm32f10x_rcc.c \
+  BSP/Delay/delay.c BSP/Key/bsp_key.c BSP/OLED/bsp_oled_i2c.c \
+  BSP/OLED/bsp_oled.c BSP/OLED/oled_fonts.c
 endif
 
 ASM_SOURCES := startup/startup_stm32f103rctx.s
@@ -72,7 +81,7 @@ LDFLAGS := $(CPUFLAGS) -Tlinker/STM32F103RCTX_FLASH.ld \
   -Wl,-Map=$(BUILD_DIR)/$(PROJECT).map,--cref,--gc-sections \
   --specs=nano.specs --specs=nosys.specs -Wl,--start-group -lc -lm -Wl,--end-group
 
-.PHONY: all clean motor-diagnostic software-pwm-diagnostic size verify
+.PHONY: all clean motor-diagnostic software-pwm-diagnostic direct-tim8-diagnostic size verify
 
 all: $(BUILD_DIR)/$(PROJECT).elf $(BUILD_DIR)/$(PROJECT).hex $(BUILD_DIR)/$(PROJECT).bin size verify
 
@@ -81,6 +90,9 @@ motor-diagnostic:
 
 software-pwm-diagnostic:
 	$(MAKE) FIRMWARE_MODE=software-pwm-diagnostic all
+
+direct-tim8-diagnostic:
+	$(MAKE) FIRMWARE_MODE=direct-tim8-diagnostic all
 
 $(BUILD_DIR)/$(PROJECT).elf: $(OBJECTS) linker/STM32F103RCTX_FLASH.ld
 	$(CC) $(OBJECTS) $(LDFLAGS) -o $@
@@ -114,6 +126,10 @@ else ifeq ($(FIRMWARE_MODE),software-pwm-diagnostic)
 	@! $(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]BalanceCar_PWM_Init$$'
 	@! $(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]EXTI15_10_IRQHandler$$'
 	@echo 'software PWM diagnostic vector, entry point, and TIM8/control-loop isolation: OK'
+else ifeq ($(FIRMWARE_MODE),direct-tim8-diagnostic)
+	@! $(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]BalanceCar_PWM_Init$$'
+	@! $(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]EXTI15_10_IRQHandler$$'
+	@echo 'direct TIM8 diagnostic vector, entry point, and library/control-loop isolation: OK'
 else
 	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]EXTI15_10_IRQHandler$$'
 	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]TIM6_IRQHandler$$'

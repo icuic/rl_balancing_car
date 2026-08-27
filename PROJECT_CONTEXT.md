@@ -9,7 +9,7 @@ The project is not a custom mechanical build. Do not redesign the chassis, repla
 ## Current hardware and baseline
 
 - Platform: Yahboom STM32 Self-Balancing Car V2.0 kit.
-- Main controller: the STM32 board supplied with the kit; exact MCU part number must be confirmed from the schematic/project.
+- Main controller: STM32F103RCT6, confirmed from the supplied project configuration and user hardware identification.
 - IMU: MPU6050.
 - Actuation: two supplied 520 encoder motors and the supplied motor driver.
 - Power: supplied 12.6 V battery pack and charger.
@@ -100,4 +100,3 @@ The immediate work is:
 - Preserve the original firmware/project before conversions.
 - Never commit passwords, private SSH keys, GitHub tokens, Wi-Fi credentials, or device secrets.
 - Treat battery charging, motor stall, reversed feedback signs, and uncontrolled full-scale PWM as physical hazards.
-

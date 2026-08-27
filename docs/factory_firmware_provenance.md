@@ -1,158 +1,127 @@
-# Factory Firmware Provenance
+# 出厂固件溯源记录
 
-## Status
+## 当前状态
 
-The vendor archive containing the factory large-program firmware family has
-been located and inspected. The user identified the `stm32_Balance_Car_L.hex`
-image (the `_L`/Large image) as the factory firmware used on the known-good
-physical car. It belongs to the Standard Peripheral Library Keil project. This
-identification has not yet been independently verified by a chip readback.
+已经找到并检查包含出厂 Large Program 固件系列的厂商压缩包。用户确认，已知能在实车上稳定平衡的出厂固件是 `stm32_Balance_Car_L.hex`（`_L` 表示 Large 版本）。该固件属于标准外设库 Keil 工程。目前尚未通过读取实车芯片内容对这一结论进行独立验证。
 
-This document records measured facts separately from remaining hypotheses. No
-firmware has been flashed and no motor test has been performed during this
-investigation.
+本文将已测事实与尚待验证的判断分开记录。调查期间没有烧录固件，也没有运行电机。
 
-## Source archive
+## 源压缩包
 
-- Vendor package path (kept outside Git):
-  `STM32平衡车_V2/10.附件/源码汇总/0.Large program.zip`
-- File size: 94,217,233 bytes
-- SHA-256:
-  `ade2de5ad03ae8e3492f40e113eca624ffdb565e20bb2b741f485be024c84cee`
-- Actual format: RAR 5, despite the `.zip` filename suffix
-- Archive properties: one volume, not encrypted, 1,555 files and 514 folders
-- Integrity result: `Everything is Ok` with p7zip 16.02
-- Expanded size: approximately 309 MiB
+- 厂商资料路径（不纳入 Git）：`STM32平衡车_V2/10.附件/源码汇总/0.Large program.zip`
+- 文件大小：94,217,233 字节
+- SHA-256：`ade2de5ad03ae8e3492f40e113eca624ffdb565e20bb2b741f485be024c84cee`
+- 实际格式：RAR 5，尽管文件扩展名是 `.zip`
+- 压缩包属性：单卷、未加密，包含 1,555 个文件和 514 个目录
+- 完整性检查：使用 p7zip 16.02 检查，结果为 `Everything is Ok`
+- 解压后大小：约 309 MiB
 
-The archive was expanded for investigation under `raw/vendor_extract/`, which
-is ignored by Git. The original archive was not modified.
+调查副本解压在已被 Git 忽略的 `raw/vendor_extract/` 中，原始压缩包没有被修改。
 
-Exact extraction command:
+实际使用的解压命令：
 
 ```sh
 7z x -y -oraw/vendor_extract \
   'STM32平衡车_V2/10.附件/源码汇总/0.Large program.zip'
 ```
 
-The warning that the file cannot be opened as ZIP is expected: 7-Zip first
-tries the misleading suffix and then correctly opens the archive as RAR 5.
+7-Zip 提示无法按 ZIP 打开属于预期警告：它先根据错误的扩展名尝试 ZIP 格式，随后会正确识别并按 RAR 5 格式打开。
 
-## Target hardware
+## 目标硬件
 
-The target MCU is **STM32F103RCT6**. Evidence includes:
+目标 MCU 为 **STM32F103RCT6**，证据包括：
 
-- HAL CubeMX configuration: `Mcu.CPN=STM32F103RCT6`
-- HAL projects: target `STM32F103RCTx`, define `STM32F103xE`
-- Standard Peripheral Library Keil project: device `STM32F103RC`
-- Standard project target name: `stm32RCT6_Balance_Car`
-- Startup files correspond to the high-density STM32F103 target
-- System clock is configured for 72 MHz in the HAL `.ioc` files
+- HAL CubeMX 配置包含 `Mcu.CPN=STM32F103RCT6`
+- HAL 工程目标为 `STM32F103RCTx`，预处理宏为 `STM32F103xE`
+- 标准外设库 Keil 工程器件为 `STM32F103RC`
+- 标准库工程目标名称为 `stm32RCT6_Balance_Car`
+- 启动文件对应 STM32F103 高密度产品
+- HAL 工程的 `.ioc` 文件将系统时钟配置为 72 MHz
 
-## Projects and prebuilt images
+## 工程和预编译固件
 
-The archive contains three implementations of the same large-program product
-family:
+压缩包包含同一个 Large Program 产品系列的三种工程实现：
 
-1. Standard Peripheral Library with Keil (**user-confirmed factory baseline**)
-   - Project: `1.standard libraries(keil)/stm32_Balance_Car_L/USER/stm32_Balance_Car.uvprojx`
-   - Image: `1.standard libraries(keil)/stm32_Balance_Car_L/OBJ/stm32_Balance_Car_L.hex`
-   - Image SHA-256: `3f7e3942ed58df3fcb7d2c57e0a5df8be0dd5c72d83a93c1abb8c05d32cd02f1`
-   - Recorded Keil result: 0 errors, 4 warnings
-   - Recorded size: Code=51,180; RO-data=14,308; RW-data=920; ZI-data=11,720 bytes
+1. 标准外设库 + Keil（**用户确认的出厂基线**）
+   - 工程：`1.standard libraries(keil)/stm32_Balance_Car_L/USER/stm32_Balance_Car.uvprojx`
+   - 固件：`1.standard libraries(keil)/stm32_Balance_Car_L/OBJ/stm32_Balance_Car_L.hex`
+   - 固件 SHA-256：`3f7e3942ed58df3fcb7d2c57e0a5df8be0dd5c72d83a93c1abb8c05d32cd02f1`
+   - 厂商 Keil 构建记录：0 个错误，4 个警告
+   - 厂商构建尺寸记录：Code=51,180；RO-data=14,308；RW-data=920；ZI-data=11,720 字节
 
-2. STM32 HAL with Keil
-   - Project: `2.HAL(keil)/Balance_Car_KEil_HAL/MDK-ARM/Balance_Car_KEil_HAL.uvprojx`
-   - Image: `2.HAL(keil)/Balance_Car_KEil_HAL/MDK-ARM/Balance_Car_KEil_HAL/Balance_Car_KEil_HAL.hex`
-   - Image SHA-256: `fa0faf8d0e0688f243c36a0c85e82748e7ed75e6a28e581c59ad2cdb7c86452e`
+2. STM32 HAL + Keil
+   - 工程：`2.HAL(keil)/Balance_Car_KEil_HAL/MDK-ARM/Balance_Car_KEil_HAL.uvprojx`
+   - 固件：`2.HAL(keil)/Balance_Car_KEil_HAL/MDK-ARM/Balance_Car_KEil_HAL/Balance_Car_KEil_HAL.hex`
+   - 固件 SHA-256：`fa0faf8d0e0688f243c36a0c85e82748e7ed75e6a28e581c59ad2cdb7c86452e`
 
-3. STM32 HAL with STM32CubeIDE/GCC
-   - Project: `3.HAL(stm32ide)/stm32_Balance_Car_HAL`
-   - Linker script: `STM32F103RCTX_FLASH.ld`
-   - Image: `3.HAL(stm32ide)/stm32_Balance_Car_HAL/Debug/stm32_Balance_Car_HAL.hex`
-   - Image SHA-256: `bd4525b34d0a2bcfb3717327e8e86fe247e19ff364ab8cb339ed8641081a546e`
+3. STM32 HAL + STM32CubeIDE/GCC
+   - 工程：`3.HAL(stm32ide)/stm32_Balance_Car_HAL`
+   - 链接脚本：`STM32F103RCTX_FLASH.ld`
+   - 固件：`3.HAL(stm32ide)/stm32_Balance_Car_HAL/Debug/stm32_Balance_Car_HAL.hex`
+   - 固件 SHA-256：`bd4525b34d0a2bcfb3717327e8e86fe247e19ff364ab8cb339ed8641081a546e`
 
-The three image hashes differ. The user confirmed that the first image,
-`stm32_Balance_Car_L.hex`, is the factory image used on the car. Therefore the
-corresponding Standard Peripheral Library Keil tree is the source candidate to
-preserve as the untouched baseline. A non-destructive flash readback (if
-readout protection permits) can later provide independent binary verification,
-but it is not required before preserving the vendor snapshot.
+三个固件的哈希不同。用户确认第一项 `stm32_Balance_Car_L.hex` 是实车使用的出厂固件，因此，与它对应的标准外设库 Keil 工程是应当原样保存的源码基线。后续可以在芯片未启用读保护且用户明确授权时，对 Flash 进行非破坏性回读，从而独立验证二进制是否一致；但这不是保存厂商源码快照的前置条件。
 
-## Factory control path (standard-library variant)
+## 出厂控制链路（标准外设库版本）
 
-The Standard Peripheral Library variant provides the following complete
-control path:
+标准外设库版本中的完整控制路径为：
 
 ```text
-MPU6050 PA12 data-ready falling edge
+MPU6050 PA12 数据就绪信号下降沿
   -> EXTI15_10_IRQHandler
   -> Get_Angle(GET_Angle_Way)
-  -> Read_Encoder(left/right)
+  -> Read_Encoder（左右编码器）
   -> Get_Velocity_Form_Encoder
   -> Balance_PD
   -> Velocity_PI
-  -> steering PD selected by operating mode
-  -> left/right additive PWM composition
-  -> PWM_Ignore (dead-zone compensation)
+  -> 根据工作模式选择转向 PD
+  -> 左右轮 PWM 加法组合
+  -> PWM_Ignore（死区补偿）
   -> PWM_Limit
-  -> pickup/put-down and fall/battery/stop checks
+  -> 拿起/放下检测及倾倒、电压、停止状态检查
   -> Set_Pwm
 ```
 
-This is additive controller composition at the output:
+控制器输出采用加法组合：
 
 ```text
-left  = balance + velocity + turn
-right = balance + velocity - turn
+左轮 = 平衡输出 + 速度输出 + 转向输出
+右轮 = 平衡输出 + 速度输出 - 转向输出
 ```
 
-It should not yet be described as a strict nested cascade without further
-analysis.
+在完成进一步分析之前，不应将其描述为严格的嵌套串级控制。
 
-## Control period
+## 控制周期
 
-The control interrupt is driven by the MPU6050 data-ready signal, not TIM6.
-The code sets both the MPU sample rate and DMP FIFO rate to
-`DEFAULT_MPU_HZ = 200`. Therefore the configured control rate is 200 Hz and
-the configured period is **5 ms**.
+控制中断由 MPU6050 的数据就绪信号驱动，而不是 TIM6。代码将 MPU6050 采样率和 DMP FIFO 输出率都设置为 `DEFAULT_MPU_HZ = 200`，因此配置的控制频率为 200 Hz，配置周期为 **5 ms**。
 
-This is a source-derived configured value, not yet a physical measurement.
-Later hardware validation should measure PA12 or toggle a spare diagnostic GPIO
-at control entry while the wheels are raised or the car is mechanically
-restrained.
+该结论来自源码配置，尚未经过实机测量。后续验证时，可以测量 PA12，或者在控制入口翻转一个未使用的诊断 GPIO；测试时必须将车轮悬空或对小车进行机械约束。
 
-TIM6 is separately configured for 10 ms and services delay accounting, LED,
-battery, ultrasonic, and other mode tasks. It is not the main balance-loop
-timer.
+TIM6 单独配置为 10 ms，用于延时计数、LED、电池检测、超声波和其他模式服务，不是平衡闭环的主定时器。
 
-## Initial control and safety facts
+## 初步确认的控制与安全事实
 
-- Default angle estimator selection is Kalman (`GET_Angle_Way = 2`).
-- Angle convention: forward tilt positive, backward tilt negative.
-- Left encoder is read directly; right encoder is negated so forward motion is
-  positive for both wheels.
-- Positive final PWM commands forward motion.
-- Balance, velocity, and turn outputs are composed additively.
-- Motor dead-zone compensation is 1,300 PWM counts.
-- Final command limiting is -2,600 to +2,600 counts.
-- PWM is configured for approximately 25 kHz with period 2,880.
-- Speed feedback is low-pass filtered with coefficients 0.84 and 0.16.
-- Speed integral is limited to -8,000 to +8,000.
-- Speed integral is cleared when the motor shutdown condition is active.
-- Normal-mode fall thresholds are below -40 degrees or above +40 degrees.
-- Some tracking modes reduce the positive fall threshold to +16 degrees; the
-  negative check remains -40 degrees in the inspected implementation.
-- Motor output is disabled below 9.6 V or when `Stop_Flag` is set.
-- Normal mode includes pickup and put-down detection that changes `Stop_Flag`.
+- 默认角度估计算法为卡尔曼滤波（`GET_Angle_Way = 2`）。
+- 角度符号：向前倾为正，向后倾为负。
+- 左编码器直接读取；右编码器读数取反，因此两个车轮向前运动时均为正。
+- 最终 PWM 为正时，电机驱动小车向前运动。
+- 平衡、速度和转向控制输出采用加法组合。
+- 电机死区补偿为 1,300 个 PWM 计数。
+- 最终控制命令限制在 -2,600 至 +2,600。
+- PWM 配置约为 25 kHz，计数周期为 2,880。
+- 速度反馈使用系数为 0.84 和 0.16 的一阶低通滤波。
+- 速度积分限制在 -8,000 至 +8,000。
+- 电机关闭条件生效时，速度积分会被清零。
+- 普通模式的倾倒阈值为小于 -40° 或大于 +40°。
+- 部分巡线模式会将正方向倾倒阈值降至 +16°；在已检查的实现中，负方向阈值仍为 -40°。
+- 电池电压低于 9.6 V 或 `Stop_Flag` 置位时关闭电机输出。
+- 普通模式包含拿起和放下检测，并通过检测结果改变 `Stop_Flag`。
 
-These constants must be preserved and understood before changing gains or
-controller behavior.
+修改控制器增益或行为之前，必须理解并保留这些常量和保护逻辑。
 
-## Remaining provenance work
+## 后续工作
 
-1. Preserve the Standard Peripheral Library Keil tree corresponding to
-   `stm32_Balance_Car_L.hex` under `firmware/yahboom_original/`.
-2. Import that tree untouched on a separate vendor-import branch and commit.
-3. If separately authorized, perform a non-destructive flash readback before
-   any future flashing and compare it with the baseline HEX image.
-4. Reproduce the original build before beginning the Linux/GCC port.
+1. 将与 `stm32_Balance_Car_L.hex` 对应的标准外设库 Keil 工程保存到 `firmware/yahboom_original/`。
+2. 在独立的厂商基线导入分支中原样导入并提交。
+3. 如果用户另行授权，在未来进行任何烧录之前非破坏性回读 Flash，并与基线 HEX 比较。
+4. 在开始 Linux/GCC 移植之前，先复现原始工程的构建结果。

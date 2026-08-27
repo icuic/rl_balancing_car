@@ -37,10 +37,10 @@ make TOOLCHAIN=/path/to/bin/arm-none-eabi-
 
 ```text
    text    data     bss     dec     hex
-  67772     776   12648   81196   13d2c
+  67804     776   12648   81228   13d4c
 ```
 
-- Flash 装载量：68,548 字节（`text + data`），占 256 KiB 的约 26.1%。
+- Flash 装载量：68,580 字节（`text + data`），占 256 KiB 的约 26.2%。
 - 静态 RAM：13,424 字节（`data + bss`），占 48 KiB 的约 27.3%。
 - `.isr_vector` 位于 `0x08000000`。
 - `Reset_Handler`、`EXTI15_10_IRQHandler`、`TIM6_IRQHandler` 均存在。
@@ -56,6 +56,7 @@ make TOOLCHAIN=/path/to/bin/arm-none-eabi-
 2. 链接内存严格使用 256 KiB Flash、48 KiB SRAM。
 3. 增加 `ALLHeader.h`、`MPU6050.h` 和 `ioi2c.h` 大小写别名，兼容原工程依赖的 Windows 不区分文件名大小写行为。
 4. 给旧 CMSIS 的 GCC `strex` 内联汇编输出约束增加 early-clobber，避免新版 GNU 汇编器把输出与输入分配到同一寄存器。
+5. 显式初始化 TIM8 的时基和输出比较结构，避免高级定时器字段取未初始化的栈值。
 
 没有修改 PID 参数、控制周期、符号约定、电机方向、限幅、保护逻辑或外设初始化行为。
 
@@ -64,5 +65,6 @@ make TOOLCHAIN=/path/to/bin/arm-none-eabi-
 本提交只建立“可重复编译”的基线。烧录前仍需：
 
 1. 阅读 `docs/gcc_factory_static_comparison.md` 中的静态对照结果。
-2. 阅读 `docs/first_gcc_bench_test_plan.md` 中可立即恢复原厂 HEX 的台架测试步骤。
-3. 获得用户对“烧录”这一具体步骤的明确授权；首次测试必须保持车轮悬空。
+2. 阅读 `docs/gcc_bench_test_log_2026-08-27.md` 中的首次失败结果和原厂恢复记录。
+3. 建立不进入姿态闭环的低占空比逐通道电机诊断固件。
+4. 获得用户对下一次“烧录”这一具体步骤的明确授权；测试必须保持车轮悬空。

@@ -31,6 +31,8 @@ void BalanceCar_PWM_Init(u16 arr,u16 psc)
 {
 	TIM_TimeBaseInitTypeDef  TIM_TimeBaseStructure;
 	TIM_OCInitTypeDef  TIM_OCInitStructure;
+	TIM_TimeBaseStructInit(&TIM_TimeBaseStructure);
+	TIM_OCStructInit(&TIM_OCInitStructure);
 	
 	RCC_APB2PeriphClockCmd(RCC_APB2Periph_TIM8, ENABLE);
 	TIM_DeInit(TIM8);

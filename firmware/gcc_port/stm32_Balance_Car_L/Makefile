@@ -1,4 +1,5 @@
 FIRMWARE_MODE ?= normal
+TELEMETRY_TRANSPORT ?= usart1
 
 ifeq ($(FIRMWARE_MODE),motor-diagnostic)
 PROJECT := motor_diagnostic
@@ -11,7 +12,13 @@ PROJECT := direct_tim8_diagnostic
 BUILD_DIR ?= build/direct_tim8_diagnostic
 else
 PROJECT := stm32_Balance_Car_L
+ifeq ($(TELEMETRY_TRANSPORT),uart5)
+BUILD_DIR ?= build/telemetry_uart5
+else ifeq ($(TELEMETRY_TRANSPORT),usart1)
 BUILD_DIR ?= build
+else
+$(error unsupported TELEMETRY_TRANSPORT '$(TELEMETRY_TRANSPORT)')
+endif
 endif
 
 TOOLCHAIN ?= /opt/gcc-arm-none-eabi-9-2020-q2-update/bin/arm-none-eabi-
@@ -23,10 +30,13 @@ NM      := $(TOOLCHAIN)nm
 
 CPUFLAGS := -mcpu=cortex-m3 -mthumb -mfloat-abi=soft
 DEFINES  := -DSTM32F10X_HD -DUSE_STDPERIPH_DRIVER
+ifeq ($(TELEMETRY_TRANSPORT),uart5)
+DEFINES += -DTELEMETRY_USE_UART5
+endif
 INCLUDES := $(addprefix -I,$(sort $(dir $(shell find APP BSP CMSIS FWLib USER -name '*.h'))))
 
 C_SOURCES := \
-  USER/main.c USER/stm32f10x_it.c \
+  USER/main.c USER/stm32f10x_it.c USER/telemetry.c \
   CMSIS/system_stm32f10x.c CMSIS/core_cm3.c \
   FWLib/src/misc.c FWLib/src/stm32f10x_adc.c FWLib/src/stm32f10x_crc.c \
   FWLib/src/stm32f10x_dac.c FWLib/src/stm32f10x_dma.c FWLib/src/stm32f10x_exti.c \
@@ -81,9 +91,12 @@ LDFLAGS := $(CPUFLAGS) -Tlinker/STM32F103RCTX_FLASH.ld \
   -Wl,-Map=$(BUILD_DIR)/$(PROJECT).map,--cref,--gc-sections \
   --specs=nano.specs --specs=nosys.specs -Wl,--start-group -lc -lm -Wl,--end-group
 
-.PHONY: all clean motor-diagnostic software-pwm-diagnostic direct-tim8-diagnostic size verify
+.PHONY: all clean bluetooth-telemetry motor-diagnostic software-pwm-diagnostic direct-tim8-diagnostic size verify
 
 all: $(BUILD_DIR)/$(PROJECT).elf $(BUILD_DIR)/$(PROJECT).hex $(BUILD_DIR)/$(PROJECT).bin size verify
+
+bluetooth-telemetry:
+	$(MAKE) TELEMETRY_TRANSPORT=uart5 all
 
 motor-diagnostic:
 	$(MAKE) FIRMWARE_MODE=motor-diagnostic all
@@ -96,6 +109,22 @@ direct-tim8-diagnostic:
 
 $(BUILD_DIR)/$(PROJECT).elf: $(OBJECTS) linker/STM32F103RCTX_FLASH.ld
 	$(CC) $(OBJECTS) $(LDFLAGS) -o $@
+
+ifeq ($(FIRMWARE_MODE),normal)
+$(BUILD_DIR)/APP/app_control.o: APP/app_control.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -DEXTI15_10_IRQHandler=Telemetry_Original_EXTI15_10_IRQHandler -c $< -o $@
+
+ifeq ($(TELEMETRY_TRANSPORT),uart5)
+$(BUILD_DIR)/BSP/Bluetooth/bsp_bluetooth.o: BSP/Bluetooth/bsp_bluetooth.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -DUART5_IRQHandler=Telemetry_Original_UART5_IRQHandler -c $< -o $@
+else
+$(BUILD_DIR)/BSP/Usart1/usart.o: BSP/Usart1/usart.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -DUSART1_IRQHandler=Telemetry_Original_USART1_IRQHandler -c $< -o $@
+endif
+endif
 
 $(BUILD_DIR)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -133,6 +162,14 @@ else ifeq ($(FIRMWARE_MODE),direct-tim8-diagnostic)
 else
 	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]EXTI15_10_IRQHandler$$'
 	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]TIM6_IRQHandler$$'
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]Telemetry_Original_EXTI15_10_IRQHandler$$'
+ifeq ($(TELEMETRY_TRANSPORT),uart5)
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]UART5_IRQHandler$$'
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]Telemetry_Original_UART5_IRQHandler$$'
+else
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]USART1_IRQHandler$$'
+	@$(NM) $< | grep -Eq '[[:space:]][Tt][[:space:]]Telemetry_Original_USART1_IRQHandler$$'
+endif
 	@echo 'vector and required interrupt symbols: OK'
 endif
 

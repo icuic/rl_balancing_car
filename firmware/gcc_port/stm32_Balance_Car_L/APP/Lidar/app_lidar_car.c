@@ -7,7 +7,7 @@ void App_Print_Data(void)
 	for(uint16_t i=0;i<360;i++)
 	{
 		if(Tminidis[i]!=0)
-		printf("%d\t%d\r\n",i,Tminidis[i]);
+		printf("%d\t%lu\r\n",i,(unsigned long)Tminidis[i]);
 	}
 	printf("######################\r\n");
 }
@@ -65,7 +65,7 @@ float App_Data_Avg(uint16_t start,uint16_t end)
 float App_Data_Min(uint16_t start,uint16_t end)
 {
 	uint16_t sum = 0;
-	int min = 20000;//¸ÃÖµ´óÓÚÀ×´ïÐ­Òé¼ì²âµÄ×î´óÖµ This value is greater than the maximum value detected by the radar protocol
+	uint32_t min = 20000;//¸ÃÖµ´óÓÚÀ×´ïÐ­Òé¼ì²âµÄ×î´óÖµ This value is greater than the maximum value detected by the radar protocol
 	if(start >360 || end > 360)//½Ç¶È²»ºÏ·¨ Illegal angle
 	{
 		return -1;
@@ -133,6 +133,7 @@ void Car_Avoid(void)
 			delay_time_int(100); //1s
 			avoid_step = 3;
 		}
+		/* fall through */
 		case 3: if(get_time_int()==0) avoid_step ++;break; //Ê±¼äµ½´ïÈ¥ÏÂÒ»²½  Time to go to next step
 		
 		case 4: 
@@ -151,6 +152,7 @@ void Car_Avoid(void)
 			}
 			avoid_step = 5;
 		}
+		/* fall through */
 		case 5: if(get_time_int()==0) avoid_step=0;break; //Ê±¼äµ½´ïÈ¥ÏÂÒ»²½  Time to go to next step
 		
 	}
@@ -479,7 +481,7 @@ float Distance_Adjust_PID(float Current_Distance,float Target_Distance)//¾àÀëµ÷Õ
 
 
 
-//---------------------À×´ïÑØ×ÅÇ½±Ú×ß The radar moves along the wall------------------------------------\\
+//---------------------À×´ïÑØ×ÅÇ½±Ú×ß The radar moves along the wall------------------------------------
 
 u8 g_lidar_go_flag_wall = 0;
 //¶¯Ì¬»ñÈ¡Ä¿±ê¾àÀëµÄÊ±¼ä Dynamic acquisition of target distance time

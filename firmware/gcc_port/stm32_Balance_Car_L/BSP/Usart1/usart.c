@@ -3,7 +3,9 @@
 //////////////////////////////////////////////////////////////////
 //加入以下代码,支持printf函数,而不需要选择use MicroLIB	  Add the following code to support the printf function without selecting use MicroLIB
 #if 1
-#pragma import(__use_no_semihosting)             
+#ifdef __CC_ARM
+#pragma import(__use_no_semihosting)
+#endif             
 //标准库需要的支持函数       Support functions required by the standard library          
 struct __FILE 
 { 

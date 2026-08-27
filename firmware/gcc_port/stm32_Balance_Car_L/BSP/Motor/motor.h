@@ -11,4 +11,6 @@
 
 void Balance_PWM_Init(u16 arr,u16 psc);
 void Balance_Motor_Init(void);
+void BalanceCar_PWM_Init(u16 arr,u16 psc);
+void BalanceCar_Motor_Init(void);
 #endif

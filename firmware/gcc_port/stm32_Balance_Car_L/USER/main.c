@@ -25,7 +25,7 @@ float Move_X,Move_Z; //Move_X:前进速度  Move_Z：转向速度  //Move_X: Forward spee
 u8 Stop_Flag = 1; //0:开始 1:停止  //0: Start 1: Stop
 
 
-char showbuf[20]={'\0'};
+char showbuf[24]={'\0'};
 u8* CCDShowBuf = NULL;
 
 extern u8 newLineReceived;//蓝牙接收 //Bluetooth reception
@@ -80,13 +80,13 @@ int main(void)
 				SendAutoUp();//蓝牙自动上报数据 Bluetooth automatically reports data 
 			}
 					
-			sprintf(showbuf,"dis =%d mm   ",g_distance);
+			sprintf(showbuf,"dis =%lu mm   ",(unsigned long)g_distance);
 			OLED_Draw_Line(showbuf, 3, false, true); 
 		}
 		
 		else if(mode == U_Follow) //超声波跟随模式 Ultrasonic follow mode
 		{
-			sprintf(showbuf,"dis =%d mm   ",g_distance);
+			sprintf(showbuf,"dis =%lu mm   ",(unsigned long)g_distance);
 			OLED_Draw_Line(showbuf, 3, false, true); 
 		}
 		

@@ -11,7 +11,6 @@ Output  : none
 float dt=0.005;		  //每5ms进行一次滤波   Filter every 5ms              
 float Kalman_Filter_x(float Accel,float Gyro)		
 {
-	static float angle_dot;
 	static float angle;
 	float Q_angle=0.001; // 过程噪声的协方差  Covariance of process noise
 	float Q_gyro=0.003;	//0.003 过程噪声的协方差 过程噪声的协方差为一个一行两列矩阵  The covariance of process noise is a matrix with one row and two columns.
@@ -53,7 +52,6 @@ float Kalman_Filter_x(float Accel,float Gyro)
 		
 	angle	+= K_0 * Angle_err;	 //后验估计 Posterior Estimation
 	Q_bias	+= K_1 * Angle_err;	 //后验估计 Posterior Estimation
-	angle_dot   = Gyro - Q_bias;	 //输出值(后验估计)的微分=角速度 Differentiation of the output value (posterior estimate) = angular velocity
 	return angle;
 }
 /**************************************************************************
@@ -81,7 +79,6 @@ Output  : none
 **************************************************************************/
 float Kalman_Filter_y(float Accel,float Gyro)		
 {
-	static float angle_dot;
 	static float angle;
 	float Q_angle=0.001; // 过程噪声的协方差  Covariance of process noise
 	float Q_gyro=0.003;	//0.003 过程噪声的协方差 过程噪声的协方差为一个一行两列矩阵 The covariance of process noise is a matrix with one row and two columns.
@@ -121,7 +118,6 @@ float Kalman_Filter_y(float Accel,float Gyro)
 		
 	angle	+= K_0 * Angle_err;	   //后验估计  Posterior Estimation
 	Q_bias	+= K_1 * Angle_err;	 //后验估计  Posterior Estimation
-	angle_dot   = Gyro - Q_bias;	//输出值(后验估计)的微分=角速度  Differentiation of the output value (posterior estimate) = angular velocity
 	return angle;
 }
 /**************************************************************************

@@ -1,6 +1,6 @@
 #include "AllHeader.h"
 
-#define DIAGNOSTIC_PWM       1400U
+#define DIAGNOSTIC_PWM       2000U
 #define DIAGNOSTIC_PULSE_MS  1000U
 #define MOTOR_PINS           (GPIO_Pin_6 | GPIO_Pin_7 | GPIO_Pin_8 | GPIO_Pin_9)
 

@@ -64,5 +64,5 @@ make TOOLCHAIN=/path/to/bin/arm-none-eabi-
 本提交只建立“可重复编译”的基线。烧录前仍需：
 
 1. 阅读 `docs/gcc_factory_static_comparison.md` 中的静态对照结果。
-2. 制定可立即恢复原厂 HEX 的台架测试步骤。
+2. 阅读 `docs/first_gcc_bench_test_plan.md` 中可立即恢复原厂 HEX 的台架测试步骤。
 3. 获得用户对“烧录”这一具体步骤的明确授权；首次测试必须保持车轮悬空。

@@ -1,7 +1,7 @@
 #include "AllHeader.h"
 
-#define DIAGNOSTIC_PWM       600
-#define DIAGNOSTIC_PULSE_MS  200
+#define DIAGNOSTIC_PWM       1400
+#define DIAGNOSTIC_PULSE_MS  100
 
 static void Motor_Stop(void)
 {
